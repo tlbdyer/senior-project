@@ -1,0 +1,7 @@
+scenario,songs,artists,shuffle,mean_repeats,stddev,uniform_expected,fewest_possible
+"4 artists, 5 songs each",20,4,Fisher-Yates,3.991,1.779,4.000,0
+"4 artists, 5 songs each",20,4,Smart,0.007,0.098,4.000,0
+"882 songs, 50 artists (Zipf)",882,50,Fisher-Yates,69.700,7.270,69.751,0
+"882 songs, 50 artists (Zipf)",882,50,Smart,4.160,2.093,69.751,0
+"20 songs, one artist has 10",20,4,Fisher-Yates,5.667,1.700,5.700,0
+"20 songs, one artist has 10",20,4,Smart,2.673,1.032,5.700,0
