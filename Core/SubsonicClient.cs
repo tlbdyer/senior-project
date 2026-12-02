@@ -45,6 +45,7 @@ public class SubsonicClient
     public List<Track> AllSongs()
     {
         var tracks = new List<Track>();
+        var seen = new HashSet<string>();
         while (true)
         {
             var result = Get("search3",
@@ -56,7 +57,12 @@ public class SubsonicClient
             {
                 foreach (var song in songs.EnumerateArray())
                 {
-                    tracks.Add(ToTrack(song));
+                    var track = ToTrack(song);
+                    // a server that ignores songOffset sends the first page forever
+                    if (page == 0 && seen.Contains(track.Id))
+                        throw new SubsonicException($"{Server.Host} sent the same songs again when asked for the next page");
+                    seen.Add(track.Id);
+                    tracks.Add(track);
                     page++;
                 }
             }

@@ -73,6 +73,7 @@ SubsonicClient(server, user, password)
         tracks = []
         repeat:
             page = get("search3", query = "", songCount = 500, songOffset = length(tracks)).songs
+            if page's first song was already read: error   // the server ignores songOffset, so it would never end
             add each song to tracks as a Track (same defaults as missing tags)
         until length(page) < 500
         return tracks
@@ -317,11 +318,13 @@ recommend(last, library, history, random):
 - O(n * text length) per keypress, n = number of tracks
 
 ```
-search(query, library):
+prepare(library):   // once, when the library loads, not on every key press
+    return each track t with text = lowercase(t.title + " " + t.artist + " " + t.album)
+
+search(query, prepared):
     if query is empty: return the whole library
     results = []
-    for each track t in library:
-        text = lowercase(t.title + " " + t.artist + " " + t.album)
+    for each (t, text) in prepared:
         total = 0
         for each word in lowercase(query) split on spaces:
             s = fuzzyScore(word, text)

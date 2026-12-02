@@ -34,6 +34,7 @@ public class MainWindow : Window
     const int BarWidth = 30;
 
     readonly Library library;
+    readonly List<Searchable> searchable;
     readonly Playback playback;
     readonly Queue queue;
     readonly Random random = new();
@@ -49,6 +50,7 @@ public class MainWindow : Window
     {
         Title = $"Music Player - {sourceName}";
         this.library = library;
+        searchable = FuzzySearch.Prepare(library.Tracks);
         this.playback = playback;
         queue = playback.Queue;
 
@@ -219,7 +221,7 @@ public class MainWindow : Window
 
         void Update()
         {
-            results = FuzzySearch.Search(field.Text, library.Tracks);
+            results = FuzzySearch.Search(field.Text, searchable);
             var rows = results.Select(t => $"{t.Title} - {t.Artist} ({t.Album})");
             list.SetSource(new ObservableCollection<string>(rows));
             if (results.Count > 0)

@@ -1,24 +1,31 @@
 namespace Core;
 
+// a track with the text a search looks at, lower-cased once
+public record Searchable(Track Track, string Text);
+
 // algorithm 3
 public static class FuzzySearch
 {
     const int WordStartBonus = 3;
     const int ConsecutiveBonus = 1;
 
+    // once per library: lower-casing on every key press allocated a new string per track (Bench/results)
+    public static List<Searchable> Prepare(IEnumerable<Track> tracks) =>
+        tracks.Select(t => new Searchable(t, $"{t.Title} {t.Artist} {t.Album}".ToLowerInvariant())).ToList();
+
+    public static List<Track> Search(string query, IEnumerable<Track> tracks) => Search(query, Prepare(tracks));
+
     // tracks matching every query word, best first
     // O(n * text length)
-    public static List<Track> Search(string query, IEnumerable<Track> tracks)
+    public static List<Track> Search(string query, IReadOnlyList<Searchable> library)
     {
         var words = query.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (words.Length == 0)
-            return tracks.ToList();
+            return library.Select(s => s.Track).ToList();
 
         var results = new List<(int Score, Track Track)>();
-        foreach (var track in tracks)
+        foreach (var (track, text) in library)
         {
-            var text = $"{track.Title} {track.Artist} {track.Album}".ToLowerInvariant();
-
             var total = 0;
             var matched = true;
             foreach (var word in words)

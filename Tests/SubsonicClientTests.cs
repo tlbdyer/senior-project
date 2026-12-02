@@ -150,6 +150,19 @@ public class SubsonicClientTests
     }
 
     [Fact]
+    public void AllSongsStopsWhenTheServerIgnoresTheOffset()
+    {
+        // the same first page every time; the empty fourth page only keeps a broken client from looping forever
+        var pages = 0;
+        var server = new FakeServer(_ => ++pages <= 3 ? Songs(Enumerable.Range(0, 500).Select(Song)) : Songs([]));
+
+        var error = Assert.Throws<SubsonicException>(() => Client(server).AllSongs());
+
+        Assert.Contains("music.example", error.Message);
+        Assert.Equal(2, server.Requests.Count);
+    }
+
+    [Fact]
     public void AllSongsOnAnEmptyServer()
     {
         var server = new FakeServer(_ => Json(new { status = "ok", searchResult3 = new { } }));

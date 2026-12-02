@@ -19,6 +19,17 @@ public class FuzzySearchTests
     }
 
     [Fact]
+    public void APreparedLibraryCanBeSearchedAgainAndAgain()
+    {
+        var prepared = FuzzySearch.Prepare([T("Money", "Pink Floyd"), T("Harvest Moon", "Neil Young")]);
+
+        Assert.Equal("money pink floyd y", prepared[0].Text);
+        Assert.Equal(["Money"], Titles(FuzzySearch.Search("floyd", prepared)));
+        Assert.Equal(["Harvest Moon"], Titles(FuzzySearch.Search("YOUNG", prepared)));
+        Assert.Equal(["Money", "Harvest Moon"], Titles(FuzzySearch.Search("", prepared)));
+    }
+
+    [Fact]
     public void LettersInOrderMatchEvenWithGaps()
     {
         List<Track> tracks = [T("Money"), T("The Dark Side of the Moon")];
