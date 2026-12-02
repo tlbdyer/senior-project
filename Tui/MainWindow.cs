@@ -325,7 +325,7 @@ public class MainWindow : Window
         queueFrame.Title = queue.Shuffled ? "Queue (shuffled)" : "Queue";
 
         var selected = queueList.SelectedItem ?? 0;
-        var playing = playback.NowPlaying == null ? -1 : queue.Current;
+        var playing = playback.PlayingIndex;
         var rows = queue.Tracks.Select((track, i) =>
             $"{(i == playing ? "▶" : " ")} {i + 1}. {track.Title} - {track.Artist}");
 

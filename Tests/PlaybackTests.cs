@@ -125,6 +125,64 @@ public class PlaybackTests
     }
 
     [Fact]
+    public void PlayingIndexFollowsThePlayingTrack()
+    {
+        var playback = PlaybackOf("A", "B", "C");
+        Assert.Equal(-1, playback.PlayingIndex);
+
+        playback.PlayNext();
+        Assert.Equal(0, playback.PlayingIndex);
+        playback.PlayNext();
+        Assert.Equal(1, playback.PlayingIndex);
+
+        playback.Stop();
+        Assert.Equal(-1, playback.PlayingIndex);
+    }
+
+    [Fact]
+    public void RemovingThePlayingTrackLeavesNoRowMarked()
+    {
+        var playback = PlaybackOf("A", "B", "C");
+        playback.PlayNext();
+        playback.PlayNext();
+
+        playback.Queue.Remove(1);
+
+        // B still plays, but it isn't in the queue any more, so no row is it
+        Assert.Equal("B", playback.NowPlaying?.Title);
+        Assert.Equal(-1, playback.PlayingIndex);
+
+        player.EndTrack();
+        Assert.Equal("C", playback.NowPlaying?.Title);
+        Assert.Equal(1, playback.PlayingIndex);
+    }
+
+    [Fact]
+    public void RemovingTheFirstTrackWhilePlayingIt()
+    {
+        var playback = PlaybackOf("A", "B");
+        playback.PlayNext();
+
+        playback.Queue.Remove(0);
+
+        Assert.Equal(-1, playback.PlayingIndex);
+    }
+
+    [Fact]
+    public void RemovingAnEarlierTrackMovesTheMarkerWithIt()
+    {
+        var playback = PlaybackOf("A", "B", "C");
+        playback.PlayNext();
+        playback.PlayNext();
+        playback.PlayNext();
+
+        playback.Queue.Remove(0);
+
+        Assert.Equal("C", playback.Queue.Tracks[playback.PlayingIndex].Title);
+        Assert.Equal(1, playback.PlayingIndex);
+    }
+
+    [Fact]
     public void RemovingThePlayingTrackStillPlaysTheOneAfterIt()
     {
         var playback = PlaybackOf("A", "B", "C");

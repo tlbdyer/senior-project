@@ -50,6 +50,13 @@ public class Playback
         : player.Duration > TimeSpan.Zero ? player.Duration
         : NowPlaying.Duration;
 
+    // the queue row of the playing track, -1 when nothing plays or it was removed from the queue
+    // (removing it moves Current back a row, onto a song that isn't playing)
+    public int PlayingIndex =>
+        NowPlaying != null && Queue.Current >= 0 && Queue.Tracks[Queue.Current] == NowPlaying
+            ? Queue.Current
+            : -1;
+
     // the n key: whatever was playing counts as skipped
     public void PlayNext()
     {

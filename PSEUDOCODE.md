@@ -148,6 +148,8 @@ Playback(queue, player, source, library, recommender, random)   // the last thre
     paused = false
     volume = 100
     autoplay = true
+    playingIndex = queue.current if queue[queue.current] is nowPlaying, else -1
+        // the row the screen marks; removing the playing track leaves no row marked
     on player.TrackEnded(played):
         if played: recommender.record(nowPlaying, finished = true)
         advance(mayRecommend = played)   // a dead server must not make autoplay try track after track
