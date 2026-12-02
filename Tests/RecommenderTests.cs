@@ -68,6 +68,27 @@ public class RecommenderTests
     }
 
     [Fact]
+    public void ASongAlwaysSkippedAfterTheLastRanksBelowOneNeverPlayed()
+    {
+        var history = new History();
+        var recommender = new Recommender(history);
+        var rejected = T("rejected", "Pink Floyd", "Rock", 1973);
+        var fresh = T("fresh", "Pink Floyd", "Rock", 1973);
+
+        for (var i = 0; i < 5; i++)
+        {
+            history.Record("last", finished: true);
+            history.Record("rejected", finished: false);
+        }
+        for (var i = 0; i < 20; i++)
+            history.Record($"other{i}", finished: true);
+
+        // same tags, so only the skips tell them apart
+        Assert.True(recommender.Score(Last, rejected) < recommender.Score(Last, fresh),
+            $"rejected {recommender.Score(Last, rejected)}, fresh {recommender.Score(Last, fresh)}");
+    }
+
+    [Fact]
     public void PicksFromTheTopFive()
     {
         var recommender = new Recommender(new History());

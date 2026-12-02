@@ -263,9 +263,14 @@ History   // saved to disk so it carries over between runs, one file per music s
     follows = map a -> map b -> count   // how many times b got played right after a
 
     record(track, finished):
-        if plays is not empty:
-            follows[last track in plays][track] += 1
         add (track, finished) to plays
+        if finished:   // a skipped song isn't what the user wanted after the last one
+            if lastFinished is set:
+                follows[lastFinished][track] += 1
+            lastFinished = track
+
+    // each run writes a "-" line before its first play; loading one forgets lastFinished,
+    // so the last song of one run doesn't count as leading into the first song of the next
 
     chance(a, b):
         if a has no follows: return 0

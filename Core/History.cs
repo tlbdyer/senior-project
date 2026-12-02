@@ -10,6 +10,9 @@ public class History
 {
     const int RecentCount = 20;
 
+    // a line of its own before each run's plays, so the last song of one run doesn't count as leading into the next
+    const string RunStart = "-";
+
     readonly string? path;
 
     // follows[a][b] = how many times b was played right after a
@@ -21,7 +24,11 @@ public class History
     // the last RecentCount plays, oldest first
     readonly List<string> recent = [];
 
+    // the last song played to the end; a skipped one isn't what the next song follows
     string? last;
+
+    // whether this run's RunStart line is in the file yet
+    bool runStarted;
 
     // path null = only in memory (tests)
     public History(string? path = null)
@@ -50,7 +57,9 @@ public class History
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.AppendAllText(path, $"{(finished ? '1' : '0')}\t{id}\n");
+            var line = $"{(finished ? '1' : '0')}\t{id}\n";
+            File.AppendAllText(path, runStarted ? line : $"{RunStart}\n{line}");
+            runStarted = true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -74,14 +83,6 @@ public class History
 
     void Add(string id, bool finished)
     {
-        if (last != null)
-        {
-            if (!follows.TryGetValue(last, out var after))
-                follows[last] = after = [];
-            after[id] = after.GetValueOrDefault(id) + 1;
-            followTotals[last] = followTotals.GetValueOrDefault(last) + 1;
-        }
-
         plays[id] = plays.GetValueOrDefault(id) + 1;
         if (!finished)
             skips[id] = skips.GetValueOrDefault(id) + 1;
@@ -90,10 +91,22 @@ public class History
         if (recent.Count > RecentCount)
             recent.RemoveAt(0);
 
+        // counting a skip as "played after" would make autoplay pick the songs the user keeps rejecting
+        if (!finished)
+            return;
+
+        if (last != null)
+        {
+            if (!follows.TryGetValue(last, out var after))
+                follows[last] = after = [];
+            after[id] = after.GetValueOrDefault(id) + 1;
+            followTotals[last] = followTotals.GetValueOrDefault(last) + 1;
+        }
         last = id;
     }
 
     // replays the log; lines that don't look right are skipped
+    // logs from before RunStart existed have none, and read as one long run
     void Load(string path)
     {
         try
@@ -102,7 +115,9 @@ public class History
                 return;
             foreach (var line in File.ReadLines(path))
             {
-                if (line.Length > 2 && line[1] == '\t' && line[0] is '0' or '1')
+                if (line == RunStart)
+                    last = null;
+                else if (line.Length > 2 && line[1] == '\t' && line[0] is '0' or '1')
                     Add(line[2..], line[0] == '1');
             }
         }
@@ -110,5 +125,8 @@ public class History
         {
             // an unreadable history starts empty
         }
+
+        // this run is a new one
+        last = null;
     }
 }

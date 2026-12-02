@@ -53,13 +53,13 @@ public class HistoryTests
             var first = new History(path);
             first.Record("a", finished: true);
             first.Record("b", finished: false);
-            first.Record("a", finished: true);
+            first.Record("c", finished: true);
 
             var second = new History(path);
 
-            Assert.Equal(1, second.Chance("a", "b"));
+            Assert.Equal(1, second.Chance("a", "c"));
             Assert.Equal(1, second.SkipRate("b"));
-            Assert.True(second.PlayedRecently("a"));
+            Assert.True(second.PlayedRecently("c"));
         }
         finally
         {
@@ -77,11 +77,66 @@ public class HistoryTests
 
             var history = new History(path);
 
-            Assert.Equal(1, history.Chance("a", "b"));
+            Assert.Equal(1, history.Chance("a", "/music/with\ttab.mp3"));
             Assert.Equal(1, history.SkipRate("b"));
             // only the first tab splits, so a tab inside the id is kept
             Assert.True(history.PlayedRecently("/music/with\ttab.mp3"));
             Assert.False(history.PlayedRecently("x"));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void SkippedSongsDontCountAsPlayedNext()
+    {
+        var history = new History();
+        history.Record("a", finished: true);
+        history.Record("b", finished: false);
+        history.Record("c", finished: true);
+
+        // b was rejected, so what was actually listened to after a is c
+        Assert.Equal(0, history.Chance("a", "b"));
+        Assert.Equal(0, history.Chance("b", "c"));
+        Assert.Equal(1, history.Chance("a", "c"));
+        Assert.Equal(1, history.SkipRate("b"));
+    }
+
+    [Fact]
+    public void NothingLeadsFromOneRunIntoTheNext()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"history-test-{Guid.NewGuid()}", "history.log");
+        try
+        {
+            var first = new History(path);
+            first.Record("a", finished: true);
+            first.Record("b", finished: true);
+
+            var second = new History(path);
+            second.Record("c", finished: true);
+            Assert.Equal(0, second.Chance("b", "c"));
+
+            var third = new History(path);
+            Assert.Equal(1, third.Chance("a", "b"));
+            Assert.Equal(0, third.Chance("b", "c"));
+        }
+        finally
+        {
+            Directory.Delete(Path.GetDirectoryName(path)!, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void LogsFromBeforeRunMarkersStillLoad()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(path, "1\ta\n1\tb\n");
+
+            Assert.Equal(1, new History(path).Chance("a", "b"));
         }
         finally
         {
