@@ -84,4 +84,43 @@ public static class FuzzySearch
         var gaps = end - start + 1 - word.Length;
         return score - gaps;
     }
+
+    // not used, kept for the comparison in the thesis (3.4.2): Smith-Waterman, the best-scoring match rather than
+    // the first one Score finds. Same bonuses and penalties, never a lower score, but O(text length * word length)
+    // per song instead of O(text length); "mo" in "harmony of the moon" scores 4 here and 1 in Score
+    // public static int? ScoreOptimal(string word, string text)
+    // {
+    //     const int None = int.MinValue / 2;
+    //     var last = new int[text.Length];   // row i-1: best score with word[i-1] matched at j
+    //     var row = new int[text.Length];
+    //     for (var i = 0; i < word.Length; i++)
+    //     {
+    //         // best of last[k] + k over k < j-1; a gap of j-k-1 letters then costs (last[k] + k) - (j-1)
+    //         var gapBest = None;
+    //         for (var j = 0; j < text.Length; j++)
+    //         {
+    //             if (i > 0 && j >= 2 && last[j - 2] > None)
+    //                 gapBest = Math.Max(gapBest, last[j - 2] + j - 2);
+    //
+    //             row[j] = None;
+    //             if (text[j] != word[i])
+    //                 continue;
+    //
+    //             var here = j == 0 || !char.IsLetterOrDigit(text[j - 1]) ? WordStartBonus : 0;
+    //             if (i == 0)
+    //             {
+    //                 row[j] = here;
+    //                 continue;
+    //             }
+    //             var next = j >= 1 && last[j - 1] > None ? last[j - 1] + ConsecutiveBonus : None;
+    //             var gap = gapBest > None ? gapBest - (j - 1) : None;
+    //             if (Math.Max(next, gap) > None)
+    //                 row[j] = here + Math.Max(next, gap);
+    //         }
+    //         (last, row) = (row, last);
+    //     }
+    //
+    //     var best = word.Length == 0 ? 0 : last.DefaultIfEmpty(None).Max();
+    //     return best > None ? best : null;
+    // }
 }
