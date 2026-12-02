@@ -29,9 +29,10 @@ public static class Simulate
 
     public static void Run(string outDir)
     {
-        var csv = new List<string> { "scenario,songs,artists,shuffle,mean_repeats,stddev,uniform_expected,fewest_possible" };
-        Console.WriteLine($"same artist back to back, mean over {Runs:N0} shuffles (seeds 0..{Runs - 1})\n");
-        Console.WriteLine($"{"scenario",-30} {"shuffle",-14} {"mean",8} {"stddev",8} {"expected",9} {"fewest",7}");
+        var csv = new List<string> { "scenario,songs,artists,shuffle,mean_repeats,stddev,uniform_expected,fewest_possible,opens_with_artist0,uniform_opens_with_artist0" };
+        Console.WriteLine($"same artist back to back, mean over {Runs:N0} shuffles (seeds 0..{Runs - 1}),");
+        Console.WriteLine("and how often the queue starts with artist 0, the biggest (in the first scenario all are equal)\n");
+        Console.WriteLine($"{"scenario",-30} {"shuffle",-14} {"mean",8} {"stddev",8} {"expected",9} {"fewest",7} {"opens0",8} {"uniform",8}");
 
         foreach (var (name, songs) in Scenarios)
         {
@@ -42,18 +43,21 @@ public static class Simulate
             var expected = songs.Sum(c => (double)c * (c - 1)) / n;
             // the biggest artist needs a song of someone else between each of theirs
             var fewest = Math.Max(0, 2 * songs.Max() - n - 1);
+            // a uniform shuffle starts with any song equally often
+            var uniformOpens = (double)songs[0] / n;
 
             foreach (var (shuffleName, shuffle) in Shuffles)
             {
-                var repeats = Enumerable.Range(0, Runs)
-                    .Select(seed => (double)BackToBack(shuffle(tracks, new Random(seed))))
-                    .ToArray();
+                var shuffles = Enumerable.Range(0, Runs).Select(seed => shuffle(tracks, new Random(seed))).ToList();
+                var repeats = shuffles.Select(s => (double)BackToBack(s)).ToArray();
                 var mean = repeats.Average();
                 var stddev = Math.Sqrt(repeats.Sum(r => (r - mean) * (r - mean)) / (Runs - 1));
+                // a shuffle that always starts the same way sounds broken, however few repeats it has
+                var opens = shuffles.Count(s => s[0].Artist == "Artist 0") / (double)Runs;
 
-                Console.WriteLine($"{name,-30} {shuffleName,-14} {mean,8:F2} {stddev,8:F2} {expected,9:F2} {fewest,7}");
+                Console.WriteLine($"{name,-30} {shuffleName,-14} {mean,8:F2} {stddev,8:F2} {expected,9:F2} {fewest,7} {opens,8:P1} {uniformOpens,8:P1}");
                 csv.Add(string.Join(',', $"\"{name}\"", n, songs.Length, shuffleName,
-                    F(mean), F(stddev), F(expected), fewest));
+                    F(mean), F(stddev), F(expected), fewest, F(opens), F(uniformOpens)));
             }
         }
 

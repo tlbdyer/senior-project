@@ -45,12 +45,14 @@
 - LibVLCSharp 3.10 + libvlc (playback)
 - TagLibSharp 2.3 (tags)
 - xUnit (tests)
+- BenchmarkDotNet 0.15 (benchmarks)
 
 ## Structure
 
 - Core: library, queue, history, algorithms, player (no UI code)
 - Tui: the terminal app
 - Tests: xUnit tests for Core
+- Bench: benchmarks and the shuffle simulation (only uses Core)
 - the player is behind an IPlayer interface so tests can use a fake one
 - the music comes from an IMusicSource: FolderSource (files) or SubsonicSource (a server)
 - listening history is a log file per source under `~/.local/share/senior-project/` (AppData\Local on Windows)
@@ -71,3 +73,14 @@
 - `dotnet run --project Tui -- --server <url> --user <name> --password-file <file>`
   - the password is read from a file so it never shows up in the process list
   - the server has to be https (plain http only to this machine, for testing)
+
+## Benchmarks
+
+- `dotnet run -c Release --project Bench -- simulate`
+  - same artist twice in a row, over 10,000 seeded shuffles, for 3 queues; writes `Bench/results/shuffle-repeats.csv`
+  - also how often a shuffle starts with the biggest artist
+- `dotnet run -c Release --project Bench -- --filter '*'`
+  - search, shuffle and recommender timings with BenchmarkDotNet (several minutes); reports in `BenchmarkDotNet.Artifacts/`
+  - the library is made up (seeded, a few artists with many songs and most with few) at 1,000 / 10,000 / 50,000 songs
+- results and what they mean: `Bench/results/RESULTS.md`
+- the greedy shuffle and Smith-Waterman scoring are at the bottom of `Shuffle.cs` and `FuzzySearch.cs`, commented out: they were checked and compared, and not used (see RESULTS.md)
